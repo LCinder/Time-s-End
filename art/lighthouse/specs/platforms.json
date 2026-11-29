@@ -1,0 +1,10 @@
+{"sheet": "art/lighthouse/sheets/32-platforms.jpg", "out": "public/art/lighthouse", "thr": 50,
+ "pieces": {
+  "pBench": [30, 50, 655, 205],
+  "pStep": [750, 52, 990, 195],
+  "pStepBroken": [625, 190, 935, 335],
+  "pCatwalk": [35, 330, 405, 615, "holes", "all"],
+  "pLedge": [375, 535, 515, 615],
+  "pRing": [545, 485, 705, 620, "holes"],
+  "pShutter": [770, 345, 970, 670]
+ }}

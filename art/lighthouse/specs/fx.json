@@ -1,0 +1,13 @@
+{"sheet": "art/lighthouse/sheets/24-fx-b.jpg", "out": "public/art/lighthouse", "thr": 60,
+ "pieces": {
+  "fxBurst": [65, 25, 285, 235],
+  "fxFlash": [320, 50, 490, 215],
+  "fxSplash": [560, 50, 720, 215, "all"],
+  "fxSplash2": [795, 45, 950, 215, "all"],
+  "fxDust": [320, 270, 475, 415],
+  "fxPuff": [565, 275, 700, 415, "all"],
+  "fxSmoke": [800, 270, 930, 425, "all"],
+  "fxNotes": [90, 480, 235, 615, "all"],
+  "fxBubbles": [320, 480, 450, 615, "all"],
+  "fxBeam": [490, 395, 730, 635]
+ }}

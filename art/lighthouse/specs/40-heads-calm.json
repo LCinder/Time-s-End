@@ -1,0 +1,49 @@
+{
+ "sheet": "art/lighthouse/sheets/40-heads-calm.jpg",
+ "out": "public/art/lighthouse",
+ "thr": 34,
+ "pieces": {
+  "hCalm": [
+   40,
+   8,
+   300,
+   362,
+   "cell"
+  ],
+  "hBlink": [
+   372,
+   8,
+   648,
+   362,
+   "cell"
+  ],
+  "hSide": [
+   722,
+   8,
+   1012,
+   362,
+   "cell"
+  ],
+  "hHope": [
+   40,
+   340,
+   300,
+   698,
+   "cell"
+  ],
+  "hLaugh": [
+   372,
+   340,
+   648,
+   698,
+   "cell"
+  ],
+  "hSurprise": [
+   722,
+   340,
+   1012,
+   698,
+   "cell"
+  ]
+ }
+}

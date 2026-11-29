@@ -18,6 +18,7 @@ export class AudioEngine {
   private readonly silenceGate: GainNode;
   private readonly vintageIn: GainNode;
   private readonly crackleGain: GainNode;
+  private readonly echoSend: GainNode;
   readonly noise: AudioBuffer;
 
   /** True once the context exists (it is created on the first user gesture). */
@@ -63,6 +64,21 @@ export class AudioEngine {
     this.sfx = ctx.createGain();
     this.sfx.connect(this.vintageIn);
 
+    // An echo for the band (the bottom of the lighthouse): a send into a feedback delay, off by default
+    this.echoSend = ctx.createGain();
+    this.echoSend.gain.value = 0;
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = 0.34;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.48;
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = 2400;
+    this.music.connect(this.echoSend);
+    this.voice.connect(this.echoSend);
+    this.echoSend.connect(delay).connect(tone).connect(fb).connect(delay);
+    tone.connect(this.silenceGate);
+
     // White noise buffer reused by drums / steam / crashes
     const len = ctx.sampleRate * 2;
     this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -96,6 +112,11 @@ export class AudioEngine {
   setDark(amount: number): void {
     const f = 18000 * Math.pow(700 / 18000, Math.max(0, Math.min(1, amount)));
     this.darkFilter.frequency.setTargetAtTime(f, this.ctx.currentTime, 0.08);
+  }
+
+  /** 0 = dry, 1 = a deep echo on the band (far down a stone tower). */
+  setEcho(amount: number): void {
+    this.echoSend.gain.setTargetAtTime(Math.max(0, Math.min(1, amount)) * 0.8, this.ctx.currentTime, 0.1);
   }
 
   /** Silence the band (music + voice) between two scheduler times, with short fades. */

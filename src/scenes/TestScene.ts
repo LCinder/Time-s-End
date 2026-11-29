@@ -130,6 +130,7 @@ export class TestScene extends Phaser.Scene {
     for (const [id, D] of Object.entries(Game.duels)) {
       rows.push({ label: () => D.title, right: () => 'boss duel', run: () => this.leave(() => { Game.returnTo = 'test'; this.scene.start('Duel', { levelId: id }); }) });
     }
+    rows.push({ label: () => 'THE LIGHTHOUSE: the climb (prototype)', right: () => 'boss tower', run: () => this.leave(() => this.scene.start('Tower')) });
     if (this.textures.exists('art:tex:musicboxBack')) {
       rows.push({ label: () => 'Miss Pirouette: the music box', right: () => 'stage preview', run: () => this.leave(() => this.scene.start('MusicBox')) });
     }

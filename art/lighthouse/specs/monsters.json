@@ -1,0 +1,9 @@
+{"sheet": "art/lighthouse/sheets/34-monsters.jpg", "out": "public/art/lighthouse", "thr": 34,
+ "pieces": {
+  "tentacle": [28, 38, 458, 322],
+  "siren": [402, 45, 722, 382],
+  "eyePort": [728, 38, 1002, 312],
+  "ship": [22, 365, 332, 655],
+  "cannonball": [412, 492, 548, 618],
+  "bottle": [812, 375, 955, 650]
+ }}

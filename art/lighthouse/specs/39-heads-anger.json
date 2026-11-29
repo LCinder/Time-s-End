@@ -1,0 +1,49 @@
+{
+ "sheet": "art/lighthouse/sheets/39-heads-anger.jpg",
+ "out": "public/art/lighthouse",
+ "thr": 34,
+ "pieces": {
+  "hShout": [
+   40,
+   8,
+   300,
+   362,
+   "cell"
+  ],
+  "hGrit": [
+   372,
+   8,
+   648,
+   362,
+   "cell"
+  ],
+  "hScared": [
+   722,
+   8,
+   1012,
+   362,
+   "cell"
+  ],
+  "hSob": [
+   40,
+   340,
+   300,
+   698,
+   "cell"
+  ],
+  "hDizzy": [
+   372,
+   340,
+   648,
+   698,
+   "cell"
+  ],
+  "hDetermined": [
+   722,
+   340,
+   1012,
+   698,
+   "cell"
+  ]
+ }
+}

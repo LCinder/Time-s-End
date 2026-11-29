@@ -1,0 +1,6 @@
+{"sheet": "art/lighthouse/sheets/23-fx-a.jpg", "out": "public/art/lighthouse", "thr": 60,
+ "pieces": {
+  "fxSun": [50, 15, 295, 260],
+  "fxWaves": [690, 35, 905, 215, "all"],
+  "fxTarget": [725, 525, 945, 635, "holes"]
+ }}

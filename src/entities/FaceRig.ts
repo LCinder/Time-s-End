@@ -137,6 +137,8 @@ export interface FaceStyle {
   lips?: number;
   /** Eyes closer together (distance from the middle; default 34). */
   eyeX?: number;
+  /** false: no inked brows (the character has drawn brows of its own, moved by the caller). */
+  brows?: boolean;
 }
 
 const MOUTH = 0x2a0a0a;
@@ -175,7 +177,7 @@ function drawEye(k: Ink, ex: number, ey: number, side: -1 | 1, p: FaceParams, st
   const by = top - 14 - brow * 16 - (1 - lid) * 2;
   const outerX = ex - inner * 28;
   const innerX = ex + inner * 24;
-  k.hose(outerX, by - ang * 7, ex, by - 10 - Math.max(0, brow) * 4, innerX, by + ang * 13, 10);
+  if (style.brows !== false) k.hose(outerX, by - ang * 7, ex, by - 10 - Math.max(0, brow) * 4, innerX, by + ang * 13, 10);
 
   // fully shut: a curved line (smug / laughing / blink)
   const shutAt = Math.min(upper(ex), lower(ex));

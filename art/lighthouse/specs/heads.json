@@ -1,0 +1,8 @@
+{"sheet": "art/lighthouse/sheets/22-keeper-heads.jpg", "out": "public/art/lighthouse",
+ "pieces": {
+  "kHeadCalm": [20, 40, 290, 510],
+  "kHeadTalk": [315, 5, 530, 350],
+  "kHeadHurt": [600, 20, 905, 460],
+  "kHeadBlink": [390, 345, 605, 670],
+  "kHeadWon": [755, 320, 1010, 670]
+ }}

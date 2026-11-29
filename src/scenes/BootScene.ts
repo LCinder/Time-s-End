@@ -93,6 +93,10 @@ export class BootScene extends Phaser.Scene {
       this.scene.start('Duel', { levelId: duel });
       return;
     }
+    if (params.get('tower') !== null) {
+      this.scene.start('Tower');
+      return;
+    }
     if (params.get('stage') === 'pirouette') {
       this.scene.start('MusicBox');
       return;

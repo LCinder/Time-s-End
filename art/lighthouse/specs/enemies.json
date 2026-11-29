@@ -1,0 +1,10 @@
+{"sheet": "art/lighthouse/sheets/33-enemies.jpg", "out": "public/art/lighthouse", "thr": 34,
+ "pieces": {
+  "crab": [45, 30, 360, 320],
+  "crabHop": [375, 30, 655, 300],
+  "barrel": [738, 18, 958, 318],
+  "page": [668, 262, 826, 412],
+  "jelly": [80, 355, 325, 685],
+  "oil": [450, 390, 565, 660],
+  "gull": [660, 355, 995, 665]
+ }}

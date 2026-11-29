@@ -1,0 +1,8 @@
+{"sheet": "art/lighthouse/sheets/41-props.jpg", "out": "public/art/lighthouse", "thr": 46,
+ "pieces": {
+  "pBell": [55, 0, 210, 272],
+  "pLadder": [445, 28, 570, 422, "holes"],
+  "kChairSit": [12, 305, 360, 660],
+  "pChair": [715, 45, 965, 392, "holes"],
+  "pLightPlank": [500, 410, 1012, 610, "all"]
+ }}

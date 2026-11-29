@@ -296,7 +296,20 @@ const OPT = {
     last = await step(sec, recording ? 1 / OPT.fps : STEP);
     gameSec += sec;
     if (recording) {
-      if (recStart === null) recStart = await page.evaluate(() => window.game.scene.getScene('Duel').bells.context.currentTime);
+      if (recStart === null) {
+        recStart = await page.evaluate(() => window.game.scene.getScene('Duel').bells.context.currentTime);
+        // (no sung subtitles in a clip: the lyrics UI keeps updating but is never drawn)
+        await page.evaluate(() => {
+          const ly = window.game.scene.getScene('Duel').lyricsUI;
+          if (!ly || ly.__quiet) return;
+          ly.__quiet = true;
+          const up = ly.update.bind(ly);
+          ly.update = (...a) => {
+            up(...a);
+            for (const o of [ly.band, ly.ball, ly.ballShadow, ...ly.views.map((v) => v.container)]) o.setVisible(false);
+          };
+        });
+      }
       await page.screenshot({ path: `${OPT.record}/f${String(frame++).padStart(5, '0')}.png` });
     } else if (OPT.record && gameSec >= OPT.recFrom + OPT.recLen) {
       const pieces = await page.evaluate(() => window.__pieces);

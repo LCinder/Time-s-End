@@ -1,0 +1,7 @@
+{"sheet": "art/lighthouse/sheets/37-keeper-blank.jpg", "out": "public/art/lighthouse",
+ "pieces": {
+  "kHeadBlank": [30, 30, 400, 680],
+  "kHeadBlank34": [410, 25, 745, 530],
+  "kBrowL": [550, 455, 800, 650],
+  "kBrowR": [805, 455, 1015, 650]
+ }}

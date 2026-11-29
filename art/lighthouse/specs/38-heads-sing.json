@@ -1,0 +1,49 @@
+{
+ "sheet": "art/lighthouse/sheets/38-heads-sing.jpg",
+ "out": "public/art/lighthouse",
+ "thr": 34,
+ "pieces": {
+  "hSingA": [
+   40,
+   8,
+   300,
+   362,
+   "cell"
+  ],
+  "hSingO": [
+   372,
+   8,
+   648,
+   362,
+   "cell"
+  ],
+  "hSingE": [
+   722,
+   8,
+   1012,
+   362,
+   "cell"
+  ],
+  "hHum": [
+   40,
+   340,
+   300,
+   698,
+   "cell"
+  ],
+  "hTalk": [
+   372,
+   340,
+   648,
+   698,
+   "cell"
+  ],
+  "hSigh": [
+   722,
+   340,
+   1012,
+   698,
+   "cell"
+  ]
+ }
+}

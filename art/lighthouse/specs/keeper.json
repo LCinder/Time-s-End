@@ -1,0 +1,13 @@
+{"sheet": "art/lighthouse/sheets/21-keeper-parts.jpg", "out": "public/art/lighthouse",
+ "pieces": {
+  "kCoat": [10, 145, 340, 510],
+  "kHeadSing": [310, 25, 530, 380],
+  "kHeadCry": [545, 25, 770, 445],
+  "kHeadAngry": [790, 25, 1010, 375],
+  "kGloveOpen": [330, 365, 475, 545],
+  "kGloveOpen2": [5, 495, 122, 665],
+  "kFist": [122, 535, 220, 665],
+  "kBoot": [445, 450, 685, 670],
+  "kLantern": [700, 415, 820, 675],
+  "kHorn": [822, 350, 1010, 670]
+ }}

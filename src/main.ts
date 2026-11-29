@@ -13,6 +13,7 @@ import { OptionsScene, ProgrammeScene, ResumeScene, SlotScene } from './scenes/M
 import { SplashScene } from './scenes/SplashScene';
 import { TitleCardScene } from './scenes/TitleCardScene';
 import { DuelScene } from './scenes/DuelScene';
+import { TowerScene } from './scenes/TowerScene';
 import { MusicBoxScene } from './scenes/MusicBoxScene';
 import { TestScene } from './scenes/TestScene';
 import { TitleScene } from './scenes/TitleScene';
@@ -30,7 +31,7 @@ const game = new Phaser.Game({
   audio: { noAudio: true },
   input: { gamepad: true },
   pipeline: { FilmPipeline } as unknown as Phaser.Types.Core.PipelineConfig,
-  scene: [BootScene, ErrorScene, SplashScene, TitleScene, TitleCardScene, ChaseScene, CalibrateScene, PlatformScene, BijouScene, IntertitleScene, MinigameScene, OptionsScene, ProgrammeScene, ResumeScene, SlotScene, PuppetViewerScene, TestScene, MusicBoxScene, DuelScene],
+  scene: [BootScene, ErrorScene, SplashScene, TitleScene, TitleCardScene, ChaseScene, CalibrateScene, PlatformScene, BijouScene, IntertitleScene, MinigameScene, OptionsScene, ProgrammeScene, ResumeScene, SlotScene, PuppetViewerScene, TestScene, MusicBoxScene, DuelScene, TowerScene],
 });
 
 // handy for debugging from the console
