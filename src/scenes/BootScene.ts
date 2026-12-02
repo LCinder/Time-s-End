@@ -9,6 +9,7 @@ import { DataError, validateControls, validateDifficulties, validateDuel, valida
 import { FilmPipeline } from '../fx/FilmPipeline';
 import { generateTextures } from '../fx/Textures';
 import { loadArtTextures } from '../fx/artTextures';
+import { loadVectorArt } from '../rig/DrawnPart';
 import type { ArtManifest } from '../core/types';
 
 export class BootScene extends Phaser.Scene {
@@ -84,6 +85,7 @@ export class BootScene extends Phaser.Scene {
     generateTextures(this);
     // hand-drawn scenery and objects (npm run art) replace the code-drawn ones of the same name
     if (new URLSearchParams(window.location.search).get('art') !== '0') await loadArtTextures(this);
+    if (new URLSearchParams(window.location.search).get('drawn') !== '0') await loadVectorArt(['tickBody', 'tickCrown', 'tickGloveOpen', 'tickGloveFist', 'tickGlovePoint', 'tickShoe']);
     await this.loadArt();
 
     const params = new URLSearchParams(window.location.search);

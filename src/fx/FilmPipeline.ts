@@ -29,6 +29,7 @@ uniform float uScratch;
 uniform float uVignette;
 uniform float uWeave;
 uniform float uFlicker;
+uniform float uClean;
 varying vec2 outTexCoord;
 
 float hash(vec2 p) {
@@ -61,10 +62,11 @@ void main() {
   float lum = dot(c, vec3(0.299, 0.587, 0.114));
   vec3 col;
   if (uPalette < 0.5) {
-    float l = smoothstep(0.02, 0.98, lum);
-    col = vec3(l * 0.96 + 0.02);
+    // (clean cel print: crisper blacks, a warm paper white, as the hand-drawn games print)
+    float l = smoothstep(0.02 + uClean * 0.06, 0.98 - uClean * 0.1, lum);
+    col = mix(vec3(l * 0.96 + 0.02), mix(vec3(0.07, 0.065, 0.06), vec3(1.0, 0.985, 0.945), l), uClean);
   } else if (uPalette < 1.5) {
-    col = mix(vec3(0.10, 0.06, 0.03), vec3(1.0, 0.93, 0.78), smoothstep(0.0, 1.0, lum));
+    col = mix(vec3(0.10, 0.06, 0.03), vec3(1.0, 0.93, 0.78), smoothstep(uClean * 0.06, 1.0 - uClean * 0.1, lum));
   } else if (uPalette < 2.5) {
     float warm = c.r;
     float cool = (c.g + c.b) * 0.5;
@@ -90,7 +92,7 @@ void main() {
 
   // grain
   float g = hash(px * 0.73 + frame * 17.13) - 0.5;
-  col += g * 0.09 * uGrain * (1.0 + uDamage * 0.8);
+  col += g * 0.09 * uGrain * (1.0 - uClean * 0.7) * (1.0 + uDamage * 0.8);
 
   // vertical scratches
   for (int i = 0; i < 4; i++) {
@@ -100,7 +102,7 @@ void main() {
     float x = hash(vec2(seed * 1.3, fi + 11.0));
     float w = 0.0007 + 0.0012 * hash(vec2(seed, fi + 5.0));
     float d = abs(uv.x - x);
-    float line = (1.0 - smoothstep(0.0, w, d)) * on * uScratch;
+    float line = (1.0 - smoothstep(0.0, w, d)) * on * uScratch * (1.0 - uClean * 0.75);
     float bright = step(0.5, hash(vec2(seed, fi + 2.0)));
     col = mix(col, vec3(bright * 0.94 + 0.03), line * 0.55);
   }
@@ -126,11 +128,11 @@ void main() {
   }
 
   // flicker
-  col *= 1.0 + (hash(vec2(frame, 4.2)) - 0.5) * 0.07 * uFlicker * (1.0 + uDamage * 2.0);
+  col *= 1.0 + (hash(vec2(frame, 4.2)) - 0.5) * 0.07 * uFlicker * (1.0 - uClean * 0.7) * (1.0 + uDamage * 2.0);
 
   // vignette
   float vig = 1.0 - smoothstep(0.3, 0.9, length((uv - 0.5) * vec2(1.1, 1.0)));
-  col *= mix(1.0, vig, 0.8 * uVignette);
+  col *= mix(1.0, vig, 0.8 * uVignette * (1.0 - uClean * 0.75));
 
   // film burn (game over)
   if (uBurn > 0.0) {
@@ -165,6 +167,9 @@ export class FilmPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline
   palette = 0;
   roll = 0;
   flash = 0;
+  /** 0 … 1: the clean cel print (less grain, scratches, flicker and vignette; crisp black on a warm
+   *  paper white) instead of the worn old print. */
+  clean = 0;
 
   constructor(game: Phaser.Game) {
     super({ game, name: 'FilmPipeline', fragShader: FRAG });
@@ -195,6 +200,7 @@ export class FilmPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline
     this.set1f('uVignette', t.vignette);
     this.set1f('uWeave', t.weave);
     this.set1f('uFlicker', t.flicker);
+    this.set1f('uClean', this.clean);
   }
 }
 

@@ -480,6 +480,7 @@ export class PlatformScene extends Phaser.Scene {
 
   private die(kind: 'fall' | 'hit'): void {
     if (this.state !== 'play') return;
+    if (kind === 'hit' && Game.invincible) return; // (testing: hits cost nothing; a fall still restarts)
     this.state = 'dying';
     this.deaths++;
     sfx(kind === 'fall' ? 'fall' : 'hit');

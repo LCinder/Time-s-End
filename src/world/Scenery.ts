@@ -86,7 +86,17 @@ const hash = (n: number, salt: number): number => {
   return s - Math.floor(s);
 };
 
+/** Aerial perspective, as painted cels do it: sheets of the sky's own light between the planes of
+ *  the background (more of it the further back), so the characters in front, flat paint and thick
+ *  ink, always stand out. Opaque layers stay opaque: nothing shows through a hill. */
+const HAZE = [
+  { depth: 3, alpha: 0.62 },
+  { depth: 5, alpha: 0.42 },
+  { depth: 8.6, alpha: 0.3 },
+];
+
 export class Scenery {
+  private haze: Phaser.GameObjects.Rectangle[] = [];
   /** 0 = day, 1 = full night (the scene darkens the picture with it). */
   night = 0;
   /** The hour now (24 = midnight). */
@@ -115,6 +125,7 @@ export class Scenery {
     this.sun = scene.add.image(1010, 300, 'sun_0').setDepth(0.4);
     this.moon = scene.add.image(780, 160, 'moon_0').setDepth(0.45).setScale(0.8);
 
+    this.haze = HAZE.map((h) => scene.add.rectangle(640, 360, W + 400, 720, 0xf6f3ea, h.alpha).setScrollFactor(0).setDepth(h.depth));
     this.far = this.buildLayers((s) => s.far, 2, groundY - 120);
     this.mid = this.buildLayers((s) => s.mid, 4, groundY + 4);
 
@@ -221,6 +232,8 @@ export class Scenery {
     this.sky.fillGradientStyle(sky.top, sky.top, sky.bottom, sky.bottom, 1);
     this.sky.fillRect(0, 0, W, this.groundY + 10);
     this.sky.setAlpha(1 - dark * 0.2);
+    // (the haze thins at night and in the dark: it is daylight scattering)
+    this.haze.forEach((h, i) => h.setAlpha(HAZE[i].alpha * (1 - this.night * 0.85) * (1 - dark)));
     this.sun.setVisible(sky.sun > -0.25).setPosition(1010, 450 - sky.sun * 320);
     this.sun.setTexture(`sun_${boil}`);
     this.moon.setVisible(sky.moon > -0.25).setPosition(780, 410 - sky.moon * 340);

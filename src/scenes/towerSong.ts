@@ -8,7 +8,10 @@
 // over beats 0-6, line two over 8-14; the break after it is 4 bars (8 beats) and loops.
 // With the real song, tools/duel-song/sync_song.py gives each word its real beat.
 
-export type SongEvent = 'surge' | 'fold' | 'thunder' | 'boom' | 'gust' | 'fire' | 'gulls' | 'rise' | 'kraken' | 'bell';
+export type SongEvent = 'surge' | 'fold' | 'thunder' | 'boom' | 'gust' | 'fire' | 'gulls' | 'rise' | 'kraken' | 'bell'
+  // out on the lamp gallery (the fight): his stamp, his run round the back of the lamp, the ghost
+  // ship's cannon, a sea over the rail, his tears off the roof
+  | 'stomp' | 'sneak' | 'cannon' | 'wave' | 'tears';
 
 export interface Verse {
   /** The two sung lines (a word with ^ is shouted). */
@@ -38,6 +41,18 @@ export const CLIMB: Verse[] = [
   { lines: ['A sail out on the water... my heart stops every time,', 'It\'s not her, it\'s a ghost ship, and it\'s ^firing up the line.'], on: { stops: 'fire', ship: 'fire', firing: 'fire' }, breakOn: { 4: 'fire' } },
   { lines: ['The gulls are ^crying for me, they cry the whole night through,', 'Every year another flock... and every year less of you.'], on: { gulls: 'gulls', crying: 'gulls', cry: 'gulls', flock: 'gulls', you: 'gulls' }, breakOn: { 2: 'gulls', 6: 'gulls' } },
   { lines: ['Something waits beneath us, two eyes below the foam,', 'The tide is ^rising, rising... and this tower is my tomb.'], on: { beneath: 'kraken', foam: 'kraken', rising: 'rise', tomb: 'surge' }, breakOn: { 0: 'gust', 4: 'fire' } },
+];
+
+/** Part Three — the lamp-room dirge, out on the gallery round the lamp: the fight. One verse per
+ *  stage: he boarded the lamp up, and each verse two of its twelve storm shutters have to be
+ *  cranked open (the break loops until they are); the last verse is his surrender. */
+export const GALLERY: Verse[] = [
+  { lines: ['Round and round the cold lens turns,', 'Every night I light it, and every night it burns.'], on: { round: 'sneak', burns: 'stomp' }, breakOn: { 4: 'sneak' } },
+  { lines: ['Ships go by in silence, ships that never stay,', 'I light the way for all of them, and all of them sail away.'], on: { ships: 'cannon', stay: 'cannon', way: 'sneak', away: 'cannon' }, breakOn: { 2: 'cannon', 6: 'cannon' } },
+  { lines: ['^Stamp upon the boards, lad, I\'ll shake you from my door,', 'Leave me with my waiting, I don\'t want the light no more.'], on: { stamp: 'stomp', shake: 'gust', door: 'sneak', more: 'stomp' }, breakOn: { 2: 'stomp', 6: 'sneak' } },
+  { lines: ['I should have gone aboard, lad, I should have crossed the sea,', 'I kept the light for her... but who kept it for me?'], on: { aboard: 'wave', sea: 'wave', kept: 'tears', me: 'tears' }, breakOn: { 2: 'wave', 6: 'tears' } },
+  { lines: ['No, not the light... not after all these years,', 'My hands are cold, my heart is slow, my eyes are full of tears.'], on: { light: 'stomp', years: 'wave', cold: 'gust', slow: 'cannon', tears: 'tears' }, breakOn: { 1: 'cannon', 4: 'stomp', 6: 'wave' } },
+  { lines: ['Then light it, lad... light it up for me,', 'One last time, old girl, shine across the sea.'], on: {} },
 ];
 
 /** The two interludes: the storm coming (between the parts) and the top (before the lamp room). */

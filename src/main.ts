@@ -18,8 +18,14 @@ import { MusicBoxScene } from './scenes/MusicBoxScene';
 import { TestScene } from './scenes/TestScene';
 import { TitleScene } from './scenes/TitleScene';
 import { PuppetViewerScene } from './scenes/PuppetViewerScene';
+import { touch } from './ui/TouchControls';
+import { AudioEngine } from './audio/AudioEngine';
 
 patchMeshRenderer();
+// on-screen controls on phones and tablets
+touch();
+// the sound starts on the first finished gesture (phones refuse it on the touch itself)
+AudioEngine.installUnlock();
 
 const game = new Phaser.Game({
   type: Phaser.WEBGL,

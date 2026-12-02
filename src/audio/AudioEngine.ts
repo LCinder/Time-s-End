@@ -105,7 +105,36 @@ export class AudioEngine {
   }
 
   resume(): Promise<void> {
-    return this.ctx.state === 'suspended' ? this.ctx.resume() : Promise.resolve();
+    // ('interrupted': iPhone, after a call or switching apps)
+    return this.ctx.state !== 'running' && this.ctx.state !== 'closed' ? this.ctx.resume() : Promise.resolve();
+  }
+
+  /**
+   * Phones only let a page start its sound from a finished gesture (lifting the finger, a click,
+   * a key), not from the touch itself. Until the sound runs, every such gesture tries again and
+   * plays a silent blip (what iPhone needs to really open the speaker). The levels wait for the
+   * sound clock, so without this they never start on a phone.
+   */
+  static installUnlock(): void {
+    const kick = (): void => {
+      const e = AudioEngine.get();
+      if (e.ctx.state === 'running') return;
+      void e.ctx.resume().catch(() => {});
+      try {
+        const b = e.ctx.createBuffer(1, 1, 22050);
+        const src = e.ctx.createBufferSource();
+        src.buffer = b;
+        src.connect(e.ctx.destination);
+        src.start(0);
+      } catch {
+        /* nothing to do */
+      }
+    };
+    for (const ev of ['touchend', 'pointerup', 'click', 'keydown', 'mousedown']) document.addEventListener(ev, kick, { capture: true, passive: true });
+    // coming back to the page (a call, another app): wake it again on the next gesture
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) kick();
+    });
   }
 
   /** 0 = normal, 1 = muffled (used in the tunnel). */

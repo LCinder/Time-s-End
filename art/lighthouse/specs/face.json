@@ -1,0 +1,5 @@
+{"sheet": "art/lighthouse/sheets/42-keeper-face-parts-clean.jpg", "out": "public/art/lighthouse", "sepia": false,
+ "pieces": {
+  "kHeadFace": [10, 15, 400, 690],
+  "kStache": [625, 175, 1010, 312]
+ }}

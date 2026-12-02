@@ -244,6 +244,8 @@ export class ChaseScene extends Phaser.Scene {
     }
 
     this.film = addFilm(this, L.era);
+    // (the clean cel print, as the hand-drawn games: crisp ink on warm paper, the wear turned down)
+    if (this.film) this.film.clean = 1;
 
     this.silences = events
       .filter((e) => e.type === 'silence' && e.beat + Number(e.lengthBeats) > this.startBeat)
@@ -758,6 +760,42 @@ export class ChaseScene extends Phaser.Scene {
     });
   }
 
+  /** The end card, as the hand-drawn games close their trailers: the logo big and chunky on a
+   *  pale ground papered with the boss, bouncing in on the beat, then the results. */
+  private showEndCard(next: () => void): void {
+    const box = this.add.container(0, 0).setDepth(170).setScrollFactor(0);
+    box.add(this.add.rectangle(640, 360, 1280, 720, 0xdcd8d0));
+    const key = this.textures.exists('art:smokestack:body') ? 'art:smokestack:body' : null;
+    if (key) {
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 6; col++) {
+          const im = this.add.image(110 + col * 230 + (row % 2) * 115, 70 + row * 150, key).setAlpha(0.13).setAngle(-12);
+          im.setScale(150 / im.width);
+          box.add(im);
+        }
+      }
+    }
+    const logo = this.add
+      .text(640, 300, "TIME'S END", { fontFamily: 'Rye, Georgia, serif', fontSize: '132px', color: '#f6f4ee', stroke: '#121010', strokeThickness: 20 })
+      .setOrigin(0.5)
+      .setShadow(8, 10, '#121010', 0, true, true);
+    const sub = this.add.text(640, 430, 'COMING SOON TO STEAM', { fontFamily: 'Rye, Georgia, serif', fontSize: '40px', color: '#121010' }).setOrigin(0.5);
+    box.add([logo, sub]);
+    box.setAlpha(0);
+    logo.setScale(0.6);
+    this.tweens.add({ targets: box, alpha: 1, duration: 200 });
+    this.tweens.add({ targets: logo, scale: 1, duration: 520, ease: 'Back.Out' });
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      this.tweens.add({ targets: box, alpha: 0, duration: 250, onComplete: () => box.destroy() });
+      next();
+    };
+    this.time.delayedCall(2600, finish);
+    this.input.keyboard?.once('keydown', finish);
+  }
+
   private win(): void {
     this.state = 'won';
     // the real song keeps playing its outro under the results card
@@ -797,14 +835,14 @@ export class ChaseScene extends Phaser.Scene {
               circle.fillStyle(0xffffff);
               circle.fillCircle(px, py, iris.r);
             },
-            onComplete: () => {
+            onComplete: () => this.showEndCard(() => {
               this.showOverlay("THAT'S A WRAP!", [`ENTER  -  ${this.leaveLabel()}`, 'R  -  play again'], [
                 `RANK  ${res.rank}`,
                 `Hits taken: ${res.hitsTaken}`,
                 `On-beat moves: ${res.onBeat} / ${res.beatActions}`,
                 `Best combo: ${res.bestCombo}`,
               ]);
-            },
+            }),
           });
         });
       },

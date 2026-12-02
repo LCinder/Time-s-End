@@ -112,7 +112,7 @@ export class TestScene extends Phaser.Scene {
     const rows: Row[] = [];
     const names = Game.difficultyNames();
     rows.push({
-      label: () => `Lives: ${Game.invincible ? 'OFF (nothing hurts)' : 'ON'}`,
+      label: () => `Invincible: ${Game.invincible ? 'ON (nothing hurts, in every prototype)' : 'OFF'}`,
       run: () => { Game.invincible = !Game.invincible; },
       change: () => { Game.invincible = !Game.invincible; },
     });
@@ -131,6 +131,7 @@ export class TestScene extends Phaser.Scene {
       rows.push({ label: () => D.title, right: () => 'boss duel', run: () => this.leave(() => { Game.returnTo = 'test'; this.scene.start('Duel', { levelId: id }); }) });
     }
     rows.push({ label: () => 'THE LIGHTHOUSE: the climb (prototype)', right: () => 'boss tower', run: () => this.leave(() => this.scene.start('Tower')) });
+    rows.push({ label: () => 'THE LIGHTHOUSE: the gallery fight', right: () => 'boss tower', run: () => this.leave(() => this.scene.start('Tower', { at: 'top' })) });
     if (this.textures.exists('art:tex:musicboxBack')) {
       rows.push({ label: () => 'Miss Pirouette: the music box', right: () => 'stage preview', run: () => this.leave(() => this.scene.start('MusicBox')) });
     }

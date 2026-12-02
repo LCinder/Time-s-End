@@ -4,6 +4,7 @@
 import Phaser from 'phaser';
 import { AudioEngine } from '../audio/AudioEngine';
 import type { ControlsConfig } from './types';
+import { touch } from '../ui/TouchControls';
 
 export type Action = keyof ControlsConfig;
 const ACTIONS: Action[] = ['left', 'right', 'up', 'down', 'jump', 'shoot', 'parry', 'dash', 'pause', 'confirm'];
@@ -27,6 +28,8 @@ export class Input {
   private pressed = new Map<Action, number>(); // action -> ctx time of press (pending)
   private padPrev = new Map<Action, boolean>();
   private padDown = new Map<Action, boolean>();
+  /** The last on-screen (touch) press already taken: only newer ones count here. */
+  private touchSeq = touch().lastSeq;
 
   constructor(private scene: Phaser.Scene, controls: ControlsConfig) {
     const kb = scene.input.keyboard;
@@ -49,6 +52,11 @@ export class Input {
 
   /** Call once per frame before reading input. */
   update(): void {
+    const tc = touch();
+    for (const p of tc.since(this.touchSeq)) {
+      this.pressed.set(p.action, p.t);
+      this.touchSeq = p.seq;
+    }
     const pad = this.scene.input.gamepad?.total ? this.scene.input.gamepad.getPad(0) : null;
     for (const action of ACTIONS) {
       let down = false;
@@ -69,7 +77,7 @@ export class Input {
   }
 
   isDown(action: Action): boolean {
-    if (this.padDown.get(action)) return true;
+    if (this.padDown.get(action) || touch().isDown(action)) return true;
     return (this.keys.get(action) ?? []).some((k) => k.isDown);
   }
 

@@ -86,6 +86,25 @@ export const EXPRESSIONS: Record<string, Partial<FaceParams>> = {
   listen: { browL: 0.8, browR: -0.2, angL: -0.3, angR: 0.7, lidL: 0.2, lidR: 0.45, smile: 0.2, skew: 0.5, gazeX: 0.8 },
   /** gulping water: eyes shut with pleasure, cheeks puffed, lips round */
   gulp: { browL: 0.4, browR: 0.4, lidL: 1, lidR: 1, cheek: 1, open: 0.3, width: 0.5, smile: 0.1 },
+  // ── the Lighthouse Keeper (an old, tired, grieving man: no fangs, soft brows) ──
+  /** lonely: brows tilted up in the middle, heavy lids, the mouth turned down */
+  kLonely: { browL: 0.25, browR: 0.25, angL: -0.7, angR: -0.7, lidL: 0.4, lidR: 0.4, smile: -0.35, pupil: 1.05 },
+  /** a long sigh: lids drooping, mouth a little open */
+  kSigh: { browL: 0.35, browR: 0.35, angL: -0.8, angR: -0.8, lidL: 0.62, lidR: 0.62, smile: -0.45, open: 0.12, width: 0.8 },
+  /** sobbing: eyes squeezed, brows knotted up, the mouth wobbling open */
+  kWeep: { browL: 0.7, browR: 0.7, angL: -1, angR: -1, lidL: 0.85, lidR: 0.85, lowL: 0.35, lowR: 0.35, smile: -0.85, open: 0.3, width: 1.1, cheek: 0.3 },
+  /** cross: brows down, glaring, teeth gritted */
+  kGrit: { browL: -0.5, browR: -0.5, angL: 1, angR: 1, lidL: 0.32, lidR: 0.32, lowL: 0.15, lowR: 0.15, pupil: 0.55, smile: -0.45, width: 1.15, open: 0.1, teeth: 1 },
+  /** shouting at Tick: brows crushed, the mouth wide */
+  kShout: { browL: -0.6, browR: -0.6, angL: 1, angR: 1, lidL: 0.2, lidR: 0.2, pupil: 0.45, eye: 1.1, open: 0.9, width: 1.15, smile: -0.5, teeth: 0.6 },
+  /** set on it: one eye narrowed, jaw set */
+  kDetermined: { browL: -0.3, browR: 0.1, angL: 0.8, angR: 0.5, lidL: 0.5, lidR: 0.35, pupil: 0.7, smile: -0.15, skew: 0.35, width: 0.9 },
+  /** dizzy from the light: lids at odds, pupils lost, mouth hanging */
+  kDizzy: { browL: 0.6, browR: -0.1, angL: -0.4, angR: 0.3, lidL: 0.2, lidR: 0.6, pupil: 0.4, eye: 1.1, open: 0.35, width: 0.8, skew: 0.6, smile: -0.3 },
+  /** a bitter laugh: eyes shut, mouth open */
+  kLaugh: { browL: 0.4, browR: 0.4, angL: -0.2, angR: -0.2, lidL: 1, lidR: 1, smile: 0.35, width: 1.15, open: 0.6, teeth: 0.6, cheek: 0.6 },
+  /** a glance aside */
+  kSide: { browL: 0.1, browR: 0.5, angL: 0.3, angR: -0.2, lidL: 0.4, lidR: 0.3, smile: -0.2, skew: -0.2, gazeX: 0.95 },
   // ── Miss Pirouette (a lady: small painted mouth, lashes, no fangs) ──
   /** haughty: chin up, lids lowered, a superior little smile */
   haughty: { browL: 0.6, browR: 0.6, angL: -0.1, angR: -0.1, lidL: 0.55, lidR: 0.55, smile: 0.3, width: 0.6, gazeY: 0.25, pupil: 0.85 },
@@ -139,6 +158,11 @@ export interface FaceStyle {
   eyeX?: number;
   /** false: no inked brows (the character has drawn brows of its own, moved by the caller). */
   brows?: boolean;
+  /** Bushy painted brows instead of an ink line: their colour and thickness (an old man's white brows). */
+  browFill?: number;
+  browW?: number;
+  /** No fangs, ever (a kind old face). */
+  noFangs?: boolean;
 }
 
 const MOUTH = 0x2a0a0a;
@@ -147,7 +171,7 @@ const TONGUE = 0x9a3a3a;
 /** Draw the face at (cx, cy); the ink's warp maps it onto the character. */
 export function drawFace(k: Ink, cx: number, cy: number, p: FaceParams, style: FaceStyle): void {
   for (const side of [-1, 1] as const) drawEye(k, cx + side * (style.eyeX ?? 34), cy + (style.eyeY ?? -30), side, p, style);
-  drawMouth(k, cx, cy + (style.mouthY ?? 46), p, style.lips);
+  drawMouth(k, cx, cy + (style.mouthY ?? 46), style.noFangs ? { ...p, fangs: 0 } : p, style.lips);
   // cheeks pushed up by a grin
   if (p.cheek > 0.15) {
     for (const side of [-1, 1]) {
@@ -177,7 +201,10 @@ function drawEye(k: Ink, ex: number, ey: number, side: -1 | 1, p: FaceParams, st
   const by = top - 14 - brow * 16 - (1 - lid) * 2;
   const outerX = ex - inner * 28;
   const innerX = ex + inner * 24;
-  if (style.brows !== false) k.hose(outerX, by - ang * 7, ex, by - 10 - Math.max(0, brow) * 4, innerX, by + ang * 13, 10);
+  if (style.brows !== false) {
+    if (style.browFill !== undefined) k.hose(outerX - inner * 4, by - ang * 7 + 4, ex, by - 12 - Math.max(0, brow) * 4, innerX, by + ang * 13, style.browW ?? 18, style.browFill, 4);
+    else k.hose(outerX, by - ang * 7, ex, by - 10 - Math.max(0, brow) * 4, innerX, by + ang * 13, 10);
+  }
 
   // fully shut: a curved line (smug / laughing / blink)
   const shutAt = Math.min(upper(ex), lower(ex));

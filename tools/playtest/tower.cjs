@@ -4,8 +4,9 @@
 // barrels, steps away from the lantern). The audio clock is virtual (as in duel.cjs), so it runs as
 // fast as the machine renders.
 //
-//   node tools/playtest/tower.cjs [--god] [--max 420] [--record DIR --fps 15 --rec-from 0 --rec-len 400]
+//   node tools/playtest/tower.cjs [--god] [--top] [--max 420] [--record DIR --fps 15 --rec-from 0 --rec-len 400]
 //     --god     hits do not count (to film the whole level); the tide still does
+//     --top     start on the lamp gallery (the fight)
 //     --record  saves frames (JPEG) and timing.json for tools/clip/make_tower_clip.py
 // Prints a JSON report: time to each floor, hits (hazard, floor), deaths, climb and fight time.
 
@@ -40,7 +41,7 @@ const OPT = { god: flag('god'), max: Number(arg('max', 420)), record: arg('recor
       },
     });
   });
-  await page.goto(`${URL}?tower=lighthouse`);
+  await page.goto(`${URL}?tower=lighthouse${flag('top') ? '&at=top' : ''}`);
   await page.waitForFunction(() => window.game && window.game.scene.isActive('Tower'), null, { timeout: 60000 });
   await page.waitForTimeout(1500);
   await page.evaluate((O) => {
@@ -147,32 +148,66 @@ const OPT = { god: flag('god'), max: Number(arg('max', 420)), record: arg('recor
       if (log.floors[fl] === undefined) log.floors[fl] = +(window.__vt - window.__vt0).toFixed(1);
       if (d.inDome) {
         if (log.domeAt === null) log.domeAt = +(window.__vt - window.__vt0).toFixed(1);
-        // the beams: C on their arrive beat
-        for (const q of d.beams) if (q.state === 'fly' && !q.__p && b >= q.arrive - 0.02) {
-          q.__p = true;
-          inp.pressed.set('parry', now());
-        }
-        // the foghorn: be in the air on its beat; barrels: jump them
-        for (const h of d.horns) if (!h.__j && b >= h.beat - 0.3) {
-          h.__j = true;
-          press('jump');
-        }
-        for (const q of d.barrels) if (!q.__j && b > q.beat && Math.abs(d.barrelX(q, b) - t.x) < 120 && Math.sign(t.x - d.barrelX(q, b)) === q.dir) {
-          q.__j = true;
-          press('jump');
-        }
-        // his charge: get up on a catwalk (under it, then jump) and stay there till he has passed
-        const ch = d.charges.find((c) => b > c.start - 2.6 && b < c.start + 2.3);
-        if (ch) {
-          const cw = Math.abs(t.x - 380) < Math.abs(t.x - 900) ? 380 : 900;
-          const up = t.y < d.topY - 100;
-          goal = up ? cw : cw;
-          if (!up && t.onGround && Math.abs(t.x - cw) < 40) press('jump');
+        // the gallery: walk round to a glowing shutter and crank it on the beat; jump his lantern
+        // and his stamp; step out from under the cannonball, the sea and the tears
+        const W = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+        const T = d.gTheta;
+        // part two: face the shadow and throw the light on the beat; step out from under its hand,
+        // jump its sweep; then row on every beat and hop the waves
+        if (d.p2 === 'boat') {
+          goal = 640;
+          if (b % 1 < 0.05 && Math.floor(b) !== window.__lastC) {
+            window.__lastC = Math.floor(b);
+            inp.pressed.set('parry', now());
+          }
+          for (const w of d.rowWaves) if (!w.__j && b >= w.beat - 0.22) { w.__j = true; press('jump'); }
           return;
         }
-        // the lantern: step away from its target
-        const l = d.lobs[0];
-        goal = l ? (l.to.x < 640 ? l.to.x + 220 : l.to.x - 220) : 640 + Math.sin(b / 3) * 200;
+        if (d.p2 === 'shadow' || d.p2 === 'free') {
+          for (const a of d.shAtk) if (a.kind === 'sweep' && !a.__j && b >= a.beat - 0.22 && b < a.beat) { a.__j = true; press('jump'); }
+          let dir = 0;
+          const fs = W(d.shAng - T);
+          if (Math.abs(fs) > 0.15) dir = Math.sign(fs);
+          for (const a of d.shAtk) if (a.kind === 'slam' && a.beat > b && a.beat - b < 2.1 && Math.abs(W(T - a.ang)) < 0.4) dir = Math.sign(W(T - a.ang)) || 1;
+          for (const q of d.gDrops) if (!Number.isNaN(q.ang) && q.beat > b && q.beat - b < 1.4 && Math.abs(W(T - q.ang)) < 0.2) dir = Math.sign(W(T - q.ang)) || 1;
+          goal = dir ? 640 + dir * 200 : 640;
+          if (Math.abs(fs) < 0.3 && b % 1 < 0.05 && Math.floor(b) !== window.__lastC) {
+            window.__lastC = Math.floor(b);
+            inp.pressed.set('parry', now());
+          }
+          return;
+        }
+        for (const a of d.gAtk) if ((a.kind === 'sweep' || a.kind === 'stomp') && !a.__j && b >= a.beat - 0.22 && b < a.beat) {
+          if (a.kind === 'stomp' || Math.abs(W(T - d.kAng)) < 0.9) {
+            a.__j = true;
+            press('jump');
+          }
+        }
+        const avoid = [];
+        for (const q of d.gBalls) if (!Number.isNaN(q.ang) && q.arrive > b && q.arrive - b < 2.1) avoid.push({ a: q.ang, r: 0.3 });
+        for (const q of d.gWaves) if (!Number.isNaN(q.ang) && q.beat > b && q.beat - b < 2.1) avoid.push({ a: q.ang, r: 0.42 });
+        for (const q of d.gDrops) if (!Number.isNaN(q.ang) && q.beat > b && q.beat - b < 1.4) avoid.push({ a: q.ang, r: 0.2 });
+        const GOALS = [[2, 8], [7, 1], [0, 6], [5, 11], [10, 4], [3, 9]];
+        const shut = d.gv >= 0 ? GOALS[d.gv].filter((n) => d.panes[n].openAt < 0) : [];
+        let dir = 0;
+        let at = false;
+        if (shut.length) {
+          const tgt = shut.map((n) => W((n * Math.PI * 2) / 12 - T)).sort((x, y) => Math.abs(x) - Math.abs(y))[0];
+          if (Math.abs(tgt) > 0.07) dir = Math.sign(tgt);
+          else at = true;
+        }
+        for (const z of avoid) {
+          const dz = W(T - z.a);
+          if (Math.abs(dz) < z.r) {
+            dir = Math.sign(dz) || 1;
+            at = false;
+          }
+        }
+        goal = dir ? 640 + dir * 200 : 640;
+        if (at && t.onGround && b % 1 < 0.05 && Math.floor(b) !== window.__lastC) {
+          window.__lastC = Math.floor(b);
+          inp.pressed.set('parry', now());
+        }
         return;
       }
       // the foghorn: be in the air on its beat
@@ -241,7 +276,7 @@ const OPT = { god: flag('god'), max: Number(arg('max', 420)), record: arg('recor
         else window.game.headlessStep(window.__vt * 1000, s * 1000);
       }
       const d = window.game.scene.getScene('Tower');
-      return { state: d.state, dome: d.inDome, lamp: d.lamp, y: d.tick.y, beat: d.beat, t0: d.t0 };
+      return { state: d.state, dome: d.inDome, lamp: d.gDone + ' ' + d.p2 + ' sh' + d.shHp + ' row' + d.rowGood + '/' + d.rowAll, y: d.tick.y, beat: d.beat, t0: d.t0 };
     }, [sec, s, draw]);
 
   if (OPT.record) fs.mkdirSync(OPT.record, { recursive: true });
@@ -266,7 +301,7 @@ const OPT = { god: flag('god'), max: Number(arg('max', 420)), record: arg('recor
   }
   const log = await page.evaluate(() => window.__log);
   if (OPT.record) fs.writeFileSync(`${OPT.record}/timing.json`, JSON.stringify({ fps: OPT.fps, startBeat: recStart, frames: frame, bpm: 100 }));
-  console.log(JSON.stringify({ result: last.state, dome: last.dome, lamp: +last.lamp.toFixed(2), gameSeconds: Math.round(sec), realSeconds: Math.round((Date.now() - t0) / 1000), floors: log.floors, domeAt: log.domeAt, hits: log.hurts.length, hurts: log.hurts.slice(0, 40), deaths: log.deaths, errors }, null, 1));
+  console.log(JSON.stringify({ result: last.state, dome: last.dome, lamp: last.lamp, gameSeconds: Math.round(sec), realSeconds: Math.round((Date.now() - t0) / 1000), floors: log.floors, domeAt: log.domeAt, hits: log.hurts.length, hurts: log.hurts.slice(0, 40), deaths: log.deaths, errors }, null, 1));
   await browser.close();
   stop();
 })().catch((e) => {

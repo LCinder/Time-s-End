@@ -116,6 +116,11 @@ export class Smokestack {
   private accentPainted = false;
   /** 0-1: how much the body is smeared by speed this drawing. */
   private smear = 0;
+  private burstG: Phaser.GameObjects.Graphics;
+  private burstT = 0;
+  private burstSeed = 0;
+  /** Seconds until the puppet's next drawing (on twos). */
+  private puppetTimer = 0;
   private prevHand: { x: number; y: number } | null = null;
   /** Blinks, head turns, nods, tilts, brow raises (rig/Acting.ts). */
   readonly act = new Acting();
@@ -211,6 +216,8 @@ export class Smokestack {
   constructor(private scene: Phaser.Scene, readonly artKey = 'smokestack') {
     this.gfx = scene.add.graphics();
     this.gfx.setDepth(40);
+    // the impact star behind him on a hit of the song (drawn, as the old cartoons' "take" frames)
+    this.burstG = scene.add.graphics().setDepth(39.9);
     this.ink = new Ink(this.gfx);
     this.ink.amp = 1.4;
     this.art = Game.art[artKey] ?? null;
@@ -225,6 +232,7 @@ export class Smokestack {
   /** Move the whole drawing in front of / behind the scenery (e.g. on a far track). */
   setDepth(d: number): void {
     this.gfx.setDepth(d);
+    this.burstG.setDepth(d - 0.1);
     this.puppet?.box.setDepth(d);
   }
 
@@ -264,6 +272,8 @@ export class Smokestack {
   /** Snap into a big held pose on an accent of the song (classic cartoon "hit"). */
   accent(): void {
     this.accentNow = true;
+    this.burstT = 0.17;
+    this.burstSeed++;
     this.accentT = 0.2;
     this.accentPainted = false;
     this.drawTimer = 0;
@@ -309,6 +319,7 @@ export class Smokestack {
   update(dt: number, time: number, beat: number): void {
     this.beat = beat;
     this.time = time;
+    this.paintBurst(dt);
     const phase = beat - Math.floor(beat);
     const eighth = beat * 2 - Math.floor(beat * 2);
 
@@ -381,6 +392,13 @@ export class Smokestack {
 
     if (this.usesPuppet) {
       glideFace(this.faceNow, this.faceTarget(dt), dt);
+      // drawn "on twos", as the old cartoons (and the hand-drawn games after them) are: the whole
+      // puppet, where it stands included, takes a new drawing 12 times a second and holds it in
+      // between; an accent pose is held until it ends
+      this.puppetTimer -= dt;
+      if (this.puppetTimer > 0 || (this.accentT > 0 && this.accentPainted)) return;
+      if (this.accentT > 0) this.accentPainted = true;
+      this.puppetTimer = 1 / 12;
       this.updatePuppet();
       return;
     }
@@ -395,6 +413,37 @@ export class Smokestack {
     this.drawTimer = 1 / 12;
     this.ink.seed = Math.floor(time * 12) % 3;
     this.paint();
+  }
+
+  /** The impact star: two drawings (on twos), a white star with a heavy ink edge and a ring of
+   *  ink strokes flying out, behind his face, on each accent of the song. */
+  private paintBurst(dt: number): void {
+    const g = this.burstG;
+    const was = this.burstT > 0;
+    this.burstT = Math.max(0, this.burstT - dt);
+    if (!was) return;
+    g.clear();
+    if (this.burstT <= 0 || !this.visible) return;
+    const big = this.burstT > 0.085 ? 1 : 1.25; // (the second drawing a size larger)
+    const cx = this.screenX - 60 * this.size;
+    const cy = this.groundY - 250 * this.size + this.fallY;
+    const R = 230 * this.size * big;
+    const n = 14;
+    const pts: Phaser.Math.Vector2[] = [];
+    for (let i = 0; i < n * 2; i++) {
+      const a = (i / (n * 2)) * Math.PI * 2 + this.burstSeed * 0.4;
+      const j = Math.sin(i * 12.9898 + this.burstSeed * 78.233) * 0.5 + 0.5; // (uneven spikes, as drawn)
+      const r = i % 2 === 0 ? R * (0.8 + j * 0.35) : R * 0.5;
+      pts.push(new Phaser.Math.Vector2(cx + Math.cos(a) * r, cy + Math.sin(a) * r));
+    }
+    g.fillStyle(0xf6f4ee, 1).fillPoints(pts, true);
+    g.lineStyle(9 * this.size, 0x121010, 1).strokePoints(pts, true);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + this.burstSeed;
+      const r0 = R * 1.15;
+      const r1 = R * (1.4 + (i % 3) * 0.12);
+      g.lineStyle((7 - (i % 3) * 2) * this.size, 0x121010, 1).lineBetween(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    }
   }
 
   // ───────────────────────── puppet mode ─────────────────────────

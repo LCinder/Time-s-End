@@ -3,6 +3,47 @@
 > Título provisional: **Time's End** (el nombre del repositorio; el definitivo está por decidir, ver §14).
 > Documento vivo: se actualiza a medida que avanzamos.
 
+## ★ PRIORIDAD Nº 1: el aspecto dibujado a mano
+
+**Lo más importante del juego**, por encima de cualquier otra tarea: dibujos, escenarios, personajes, efectos y menús deben parecer **dibujos animados rubber hose dibujados a mano fotograma a fotograma**, al nivel de los ejemplos de Moylo que ha pasado el usuario (página de Steam y su X). Se rehace lo que haga falta.
+- **Qué hay que conseguir** (de los ejemplos):
+    - animación cuadro a cuadro (a doses), no marionetas de piezas que se deslizan;
+    - línea de tinta fina y cálida, con color plano y una sola sombra;
+    - escenarios pintados pero simples, con luz de foco teatral y fondo oscuro que se aparta;
+    - efectos dibujados en blanco (estelas, smears, chispas) que se mueven a doses;
+    - leve aberración de color en los bordes, como un acetato filmado.
+- **Decisiones del usuario:** cada jefe conserva el color de su época (tren en blanco y negro, faro en sepia...). Los fotogramas se sacan de vídeo IA y se limpian, pero ahora mismo no hay créditos para vídeo (Magnific gratis, Higgsfield 0). Mientras tanto se generan **hojas de poses clave** con las 20 imágenes gratis al día.
+- **Prueba descartada: la carrera de Tick con 4 poses clave generadas** (los recortes están en `art/tick-fbf/`). Al usuario le pareció peor que la marioneta. Con tan pocos dibujos, y tan distintos entre sí, el ciclo da saltos, la cara cambia en cada dibujo y las proporciones no casan. Lección: no se cambia la marioneta por dibujos IA sueltos. O hay ciclos completos y coherentes (de vídeo, o dibujados por una persona), o se mejora la marioneta.
+- **Cómo lo hace Moylo** (análisis fotograma a fotograma de su reel de desarrollo):
+    - Cada animación la dibuja un animador a mano. El propio reel enseña las tres fases: lápiz en sucio, línea limpia y color.
+    - La carrera del personaje rojo tiene unos 12 dibujos distintos por ciclo, cada uno sostenido 2 fotogramas a 24 fps (a doses). Son siempre el mismo personaje con las mismas proporciones; lo que cambia es la forma: la capa ondea, el cuerpo se aplasta y se estira, las piernas se desdibujan.
+    - Nunca hay piezas rígidas que se deslizan: el contorno entero se redibuja en cada dibujo.
+    - El humo y los efectos son solo contorno (nubes con línea negra, sin relleno) que se deshacen en gotitas a lo largo de 8–12 dibujos.
+    - Un golpe es una pose extrema sostenida, con efectos dibujados alrededor.
+    - Conclusión: nuestras marionetas de PNG rígidos nunca darán esa sensación, y las poses IA sueltas tampoco (no son coherentes entre dibujos).
+- **Plan acordado:** un dibujante hace el modelo de cada personaje (reposo, 2 poses extremas, hojas de manos, bocas y ojos, partes separadas). El juego lo convierte en vectores y lo redibuja 12 veces por segundo, deformando el propio dibujo. Los efectos los dibuja el código.
+- **Prueba con Tick (sin dibujante todavía, con sus piezas actuales):**
+    - `tools/art/vectorize.py --tones bw piezas.png --out public/art/vector` convierte cada pieza plana en contornos por tono (JSON, relleno par-impar). Antes limpia el dibujo: votación de 5 px entre tonos, motas de menos de 120 px absorbidas y simplificación de 0,7 px.
+    - `src/rig/DrawnPart.ts` vuelve a rellenar esos contornos en un lienzo propio en cada dibujo (a doses), pasando cada punto por una deformación y por un temblor suave que cambia de un dibujo a otro. Las esquinas se redondean con curvas, para que la línea parezca entintada y no un polígono.
+    - En Tick (`Player`):
+        - el cuerpo se inclina al correr (arriba adelantado) y pesa abajo al pisar;
+        - al subir se afina abajo como una gota y al caer se afina arriba;
+        - en el dash, la mitad de atrás se estira en una estela;
+        - al aterrizar tiembla como gelatina;
+        - los guantes, los zapatos y la corona se aplastan y se doblan también.
+    - Polvo y humo de solo contorno: un bulto de nube que se rompe en gotitas a mitad de su vida. Salen al pisar al correr, al saltar, al aterrizar y en el dash, se redibujan a doses y se quedan donde salieron.
+    - Se carga en `BootScene`; con `?drawn=0` vuelven las piezas fijas.
+    - **Pulido tras la revisión visual (agente):**
+        - en la persecución Tick siempre mira hacia donde corre (← solo frena; antes se giraba y "corría de espaldas", con las punteras al revés);
+        - hombros en el aro y caderas bajo la caja, con las mangueras siempre detrás del cuerpo; las manos se balancean por fuera de la esfera y en el dash van atrás, sin tapar la cara;
+        - la cara, las 12 marcas, la corona, los hombros y las caderas siguen la deformación de la caja (`onCase`);
+        - al ser golpeado o en el dash parpadea dibujo sí, dibujo no, en lugar de volverse transparente (se veían todas las capas);
+        - nunca más fino que 1 : 1,35 y sin pose de acento mientras se gira;
+        - la deformación se invierte bien durante el giro;
+        - polvo más pequeño, apoyado en el suelo, y el del dash solo hacia atrás;
+        - en el aire, el pie delantero recogido por delante y el trasero estirado; el péndulo más corto.
+- **Cada decisión de arte se compara con los ejemplos.** Si algo parece recortable, rígido, digital o generado, no vale.
+
 ## 0. Cómo ejecutarlo
 
 ```powershell
@@ -21,6 +62,14 @@ Abre `http://localhost:5173`. Para la versión publicable: `npm run build` (gene
 | `?god=1` | **Modo prueba:** los golpes y las caídas no cuentan, así que puedes jugar el nivel entero (también con `F2` si la depuración está activada) |
 
 Ejemplo: `http://localhost:5173/?level=smokestack&beat=204&debug=1` empieza justo antes del túnel.
+
+**En móvil y tableta** (`src/ui/TouchControls.ts`): en pantallas táctiles salen controles sobre el juego, o se fuerzan con `?touch=1` (y se quitan con `?touch=0`).
+- **Controles:** a la izquierda, una cruceta que sigue al dedo (se puede deslizar de ← a → sin levantarlo). A la derecha, **A** (saltar y aceptar), **B** (dash), **X** (disparar), **Y** (parry) y **II** (pausa).
+- **Ritmo:** cada toque guarda el instante en que ocurrió, pasado al reloj del audio como las teclas, así que el ritmo se juzga igual de exacto. `Input` lee los toques nuevos en `update()`, sin cambiar las escenas.
+- **Pantalla:** en vertical pide girar el móvil. El primer toque activa el sonido y pide pantalla completa en horizontal donde se puede (no en iPhone ni dentro de otra página). Sin zoom ni scroll al tocar.
+- **Sonido en móvil:** los móviles solo dejan arrancar el sonido al terminar un gesto (levantar el dedo, un clic), no al tocar. Los niveles esperan al reloj del audio, así que sin esto no arrancaban. `AudioEngine.installUnlock()` (en `main.ts`) lo reintenta en cada gesto terminado hasta que suena, con un sonido mudo para el iPhone, y otra vez al volver a la página.
+- **Errores en pantalla:** en táctil, cualquier error sale en una franja roja arriba (para mandar una captura); se quita al tocarla.
+- **Pendiente:** probar la latencia en móviles reales (calibrar en Opciones), el rendimiento en gama media y botones que solo salgan cuando cada nivel los usa.
 
 **Escenario de pruebas (sin parámetros):** en el título, el botón **▶ TEST STAGE** de arriba a la izquierda (o la tecla **T**, también en la pantalla "BIJOU PICTURES presents"). Se quita para la versión final con `"testStage": false` en `game.json`. Sirve también donde la dirección no lleva parámetros (por ejemplo, un enlace publicado). Ahí puedes:
 - quitar o poner las vidas;
@@ -508,15 +557,85 @@ Cada jefe encarna **una cara del tiempo o de la soledad**, tiene una mecánica q
   - **Doble de larga y cada vez más dura:** 30 pisos dentro (6 tramos de 5) y 90 filas de fachada (5 tramos de 18), con más enemigos cuanto más alto; el rellano de cada tramo es el control de paso. Piloto perfecto: ≈ 115 s hasta la cúpula (antes 58).
   - **La música se aclara al subir:** abajo suena apagada y con eco (`AudioEngine.setDark` + un eco nuevo, `setEcho`), arriba limpia.
   - **Ritmo en las manos:** salto en el beat = 22 % más alto (destello y sonido); **escaleras de mano** que se suben un peldaño por beat (↑ a tiempo sube dos, a destiempo resbalas uno); **tablones de luz** que existen dos beats sí y dos no, brillando al llegar el haz; **campanas de barco** colgadas: caer en una en el beat toca una nota de su melodía y te lanza muy alto; la **sirena de niebla** que le contesta.
-  - **La cúpula empieza con el farero dormido en su mecedora** en el rincón, meciéndose al compás; a los dos compases despierta ("...Who's there?") y se levanta de golpe, la mecedora sale volando. (El combate se rehace después.)
+  - **La cúpula empieza con el farero dormido en su mecedora** en el rincón, meciéndose al compás; a los dos compases despierta y se levanta de golpe, y la mecedora sale volando (ahora en la galería, por encima de la barandilla, al mar).
   - Arte nuevo (hoja 41): campana, escalera, el farero en su mecedora, la mecedora vacía y el tablón de luz.
 - **TikTok:** `tools/playtest/chase.cjs --record DIR --cam '[[s,zoom,"face"|"tick"|"mid"],...]'` graba un clip del tren con una cámara de director que hace zoom dentro del juego (nítido) y `tools/clip/make_chase_clip.py DIR out.mp4 --title title.png` lo monta en vertical 1080x1920 con la canción en su segundo exacto. Clips en `art/clips/tiktok/`.
 - **La canción real** (*Keep the Light On, Old Girl*, 5:54, 6/8 a ≈ 101,5 pulsos): `public/audio/lighthouse/song.mp3` y su instrumental `inst.mp3` (separado con UVR, sin voz comprobado con whisper). `tools/duel-song/tower_plan.py` la corta en `public/data/lighthouse-song.json`: intro hablada (54 beats), las 11 estrofas de la subida (desde el beat de su primera palabra hasta el de la siguiente, con su hueco instrumental; los tiempos de cada palabra de NUESTRA letra, emparejados con lo que oye whisper), el interludio de la tormenta (19 beats, los dos BOOOM), la cúpula (desde "Up here... the top" hasta el final, 188 beats) y el final ("They're a sail..."). En el juego cada pieza suena a la velocidad que pone sus beats sobre los del juego (las secciones de Suno van entre 100 y 102); las pausas que se repiten son los últimos 8 beats de cada estrofa en el instrumental; la letra y los sucesos caen donde él canta de verdad; si llegas a la cúpula antes que la canción, la música de la cúpula entra en el siguiente beat; al ganar suena el final de la canción. Mientras no cargan los archivos, suena la banda provisional.
+- **La galería: el combate final, rehecho** (la cúpula de dentro y sus rayos eran un calco de Miss Pirouette):
+  - **Dónde:** al coronar la fachada, Tick sale al balcón de hierro que rodea la sala de la lámpara, fuera, en la tormenta.
+  - **Falso 3D:** la torre es un cilindro que gira cuando andas. Tick se queda siempre delante y el mundo da vueltas: los 12 cristales con sus marcos de latón, las costillas del tejado de cobre, los tablones del suelo, la barandilla y las piedras de la torre, y el mar del fondo, que gira con todo. La mitad de atrás queda detrás de la sala de cristal.
+  - **El farero** anda por el anillo detrás de Tick (más cerca del cristal, para que Tick pueda pasar por delante). Detrás de la sala se ve más pequeño y desaparece; solo asoma por los cristales ya abiertos.
+  - **El objetivo:** ha tapiado la lámpara con contraventanas. Cada estrofa brillan dos (en lados opuestos del anillo, con flechas en el borde de la pantalla que señalan el camino). Delante de una, C en el beat da una vuelta a su manivela (cuatro vueltas, con cuatro muescas que se encienden); a destiempo, la manivela se suelta una vuelta. La ventana del beat es un poco más ancha que la de un salto (×1,3), porque son cuatro vueltas seguidas con el farero encima. Abierta, la contraventana se enrolla hacia arriba y la luz sale por ella cada vez que la lente pasa. Si la luz apunta a cámara, deslumbra la pantalla; si apunta a los lados, barre el mar.
+  - **La canción es el combate** (Parte Tres, *lamp-room dirge*): *"Up here... the top"* mientras él se mece en su silla en el balcón; luego una estrofa por fase. La pausa instrumental de cada estrofa se repite hasta abrir sus dos contraventanas, y entonces entra la siguiente. Él canta su letra moviendo la boca con las palabras, y la letra sale con la pelota.
+  - **Sus ataques**, de la letra y de él:
+    - **Farolazo bajo:** cuando está cerca de Tick, 1 beat de amago y luego barre el suelo con el farol; hay que saltarlo.
+    - **Pisotón** (en *"burns"*, *"stamp"*, *"more"*, *"light"*): se agacha, salta y cae en el beat; hay que estar en el aire.
+    - **Rodeo por detrás** (en *"round"*, *"way"*, *"door"*): corre por detrás de la sala y sale por el otro lado de Tick, con su farolazo.
+    - **Cañonazo del barco fantasma** (en *"ships"*, *"stay"*, *"away"*, *"slow"*): diana en el suelo donde estabas; cae a los 2 beats.
+    - **Golpe de mar** (en *"aboard"*, *"sea"*, *"years"*): la espuma sube por detrás de la barandilla dos beats y revienta en ese tramo; no se salta, hay que salir.
+    - **Lágrimas del tejado** (en *"kept"*, *"me"*, *"tears"*): tres gotas en tres medios beats, a un lado, al otro y donde estás.
+    - **Viento** (en *"shake"*, *"cold"*): te empuja por el anillo.
+  - **Cada estrofa más dura:** él anda más rápido y ataca más seguido. La última estrofa (*"Then light it, lad"*) ya no ataca, solo solloza: abres las dos últimas y la lámpara se enciende entera.
+  - **Al morir** (3 golpes), se repite solo esa estrofa con su música desde el principio, con sus contraventanas cerradas otra vez.
+  - **El final:** la canción salta al crescendo del final, la luz barre el mar y, a los 8 beats, *"There... a sail. She's answering."* y la vela que responde.
+  - **Canción:** `tower_plan.py` corta ahora también *"Up here..."* (`top`, 16 beats) y las 6 estrofas de la galería (`gallery`, 16–27 beats). Whisper se comía dos versos (*"...and every night it burns. Ships go by in silence..."*); se re-transcribieron aparte y se mezclaron.
+  - **El farero, rehecho como los otros dos jefes:**
+    - **Cara por código:** una sola cabeza pintada sin ojos, sin cejas y sin boca (`kHeadFace`, de `art/lighthouse/sheets/42-keeper-face-parts.jpg`, con la línea de la boca borrada con OpenCV; spec en `art/lighthouse/specs/face.json`). Encima, `FaceRig` dibuja los ojos (párpados, pupilas que miran a Tick), las cejas blancas y pobladas (opción nueva `browFill`) y la boca (sin colmillos: `noFangs`). El bigote pintado (`kStache`) va encima de la boca: sube al sonreír, se tuerce con la mueca y aletea al cantar.
+    - **Expresiones** nuevas en `FaceRig`: `kLonely`, `kSigh`, `kWeep`, `kGrit`, `kShout`, `kDetermined`, `kDizzy`, `kLaugh` y `kSide`; también usa `panic`, `tender` y `shock`. Todo se desliza de una a otra (`glideFace`) en lugar de cambiar de dibujo. Al cantar, la boca sigue las palabras de la letra mientras las cejas guardan el sentimiento de la estrofa (más triste en cada una).
+    - **Chaleco sin mangas** (`kVest`, `art/lighthouse/sheets/43-keeper-vest.jpg`): el abrigo anterior traía las mangas pintadas y los brazos de código salían por fuera de ellas, desde detrás de la cabeza. Ahora los brazos salen de las sisas del chaleco (por detrás de él, así no se ve dónde empiezan), y las manos en reposo cuelgan pegadas al cuerpo.
+    - **Guantes:** los dibujos tienen el pulgar a la izquierda (palma a la vista); el de la mano de la derecha de la pantalla va tal cual y el de la izquierda en espejo. Al girar con el brazo, el pulgar queda por fuera con la mano colgando y por dentro con la mano arriba, como una mano de verdad (antes estaba al revés).
+    - **La mecedora:** el farero de verdad (la misma marioneta, al mismo tamaño) duerme en una mecedora vista de frente (`kRocker`, `sheets/44-rocking-chair-front.jpg`; la sombra del suelo se borró a mano y `kRockerFront` es su asiento, brazos y patas, que van delante de él). Duerme meciéndose al compás, con el farol en la rodilla, los pies colgando y murmurando su letra con los ojos cerrados; se despierta los dos últimos beats y en el último se levanta apoyándose en los brazos. La mecedora se queda en su sitio meciéndose cada vez menos (ya no sale volando). Sus ataques no empiezan hasta que se ha levantado. Si la canción carga cuando ya estás en la galería, *"Up here..."* vuelve a empezar, ya cantada.
+  - **El faro también tiene cara** (*"old girl"*): ojos, cejas y boca por código en la cúpula de cobre, y un bigote como el del farero sobre la cornisa. Duerme con él al principio, se asusta con los pisotones, las olas y cuando golpean a Tick, se ilumina de alegría al abrirse cada contraventana, está triste y sola el resto (con más luz, más tierna) y, al final, feliz. Mira a Tick y, cuando el farero está delante, a él; parpadea. La cara está pintada en un lado de la cúpula (el que mira a Tick al llegar) y gira con la torre: se aplana hacia los bordes y desaparece por detrás.
+    - Para revisar las poses: `globalThis.__kpose = 'idle'` (o cualquier otra) deja al farero quieto en esa pose.
+    - **Brazos de manguera:** finos, del hombro a la muñeca, con el codo que se dobla hacia fuera (más cuanto más corto el alcance). El guante va en la muñeca y apunta a lo largo del antebrazo. Cada mano va con un muelle que se pasa un poco y rebota, así que nunca salta de pose en pose.
+    - Se arregló que los brazos y las piernas se dibujaran a tamaño completo cuando el farero estaba lejos.
+  - **Segunda parte: la sombra del farero** (al abrir las 12 contraventanas, en lugar de acabar):
+    - Su sombra se separa de él: la parte que no quiere dejar de esperar. *"NO! You'll not take my waiting from me!"* Es un gigante negro en las nubes, recortado por la luz de la lámpara (borde de luz y ojos que arden), detrás de la torre.
+    - **Pelea con la luz:** mirándola de frente (con ella delante de ti en la torre que gira), C en el beat le lanza el haz de la lámpara. Tiene 12 golpes y 3 etapas: se hace más pequeña, se mueve más a menudo y ataca más seguido.
+    - **Se mueve:** cada pocos compases se desliza alrededor de la torre por las nubes, y hay que seguirla por la galería; una flecha indica hacia dónde.
+    - **Sus ataques:** una mano gigante que baja donde estás (sombra en el suelo dos beats antes, hay que salir), un barrido bajo por la galería (hay que saltarlo) y la lluvia de sus recuerdos (las hojas del calendario, tres seguidas).
+    - El farero ya está de tu lado: anima ("Now, lad! Again!") y está atado a la sombra por cadenas de niebla.
+    - **Música:** los primeros 16 beats del crescendo instrumental (del archivo sin voz), en bucle mientras vive la sombra. Si te tumba, la sombra vuelve entera y el bucle empieza de nuevo.
+    - **Al vencerla:** se deshace, *"...Thank you, lad."*, y la canción salta al crescendo del final. Con *"There... a sail. She's answering."* aparece la vela en el horizonte.
+  - **El final jugable: el bote.** Con *"I'm coming, love... I'm coming down."* la escena pasa al mar, al pie del faro.
+    - Él rema mirando hacia atrás, a su faro (que se aleja, con su luz barriendo el mar), y Tick va en la proa.
+    - **C en cada beat** es un golpe de remo: las palas muerden el agua, el bote acelera y el mar pasa más rápido. **Z** salta las olas grandes, que avisan durante 3 beats.
+    - La vela de ella se acerca con su farol parpadeando al ritmo. Se llega con el último *"I'm coming, love"*, y la tarjeta final dice cuántos golpes fueron en el beat.
+    - Arte nuevo: el bote (`kBoat`) y el velero de ella (`herSail`), de `sheets/45-boats.jpg`.
+    - El piloto automático también lo juega: gana con 40 de 40 golpes de remo.
+  - **Pulido: más fluido y con algo de miedo** (sin añadir mecánicas):
+    - **El farero no da saltos entre poses:**
+      - el cuerpo se inclina y se aplasta con suavidad hacia cada pose;
+      - al darse la vuelta gira como un recorte de papel (se pone de canto) en lugar de voltearse de golpe;
+      - por el anillo acelera y frena en vez de arrancar a toda velocidad.
+    - **Truenos:** de vez en cuando, en un compás, cae un rayo. Las nubes se iluminan y, durante un instante, se ve en ellas una cabeza enorme negra con ojos que arden: es su sombra, antes de la segunda parte.
+    - **Sus ojos tras el cristal:** cuando el farero rodea la sala por detrás, sus ojos brillan a través de los cristales abiertos.
+    - **Los bordes de la imagen se cierran:** una viñeta oscura fija. Con el último golpe late con un corazón que suena bajo la música.
+    - **La sombra respira:** se estira y parpadea como algo que no es del todo sólido.
+    - **Rendimiento:** al llegar a la galería deja de dibujarse la subida entera (unas 500 imágenes que ya no se ven). Medido en el navegador sin pantalla del servidor: 1–2 ms de lógica y 3–6 ms de dibujo por fotograma. Ese navegador va lento en todo (la pantalla de título se queda en unos 22 fps), así que los fps de verdad hay que verlos en un ordenador normal.
+  - **Modo invencible en los prototipos:** en el escenario de pruebas, *Invincible: ON* (antes se llamaba *Lives*) o F2 dentro del faro. Ni los golpes ni la marea cuentan (la marea te devuelve arriba) y el HUD dice INVINCIBLE. Vale también en los niveles de plataformas (los golpes no cuentan, una caída sí), el duelo y la persecución, que ya lo tenían.
+  - **Música continua (sin cambios de ritmo ni cortes):**
+    - **Cambios de ritmo:** antes cada trozo de la canción sonaba un poco acelerado o frenado para encajar en el ritmo del juego (entre −2 % y +1 %, y el tono cambiaba con ello), y al pasar de un trozo a otro se notaba. Ahora la canción entera se endereza una sola vez a 101,55 exactos con `tools/duel-song/warp_song.py`: cada 8 beats de la pista de beats se estiran con `atempo` de ffmpeg (sin cambiar el tono), se cortan a su largo exacto y se unen con fundidos de 20 ms. La canción y su instrumental reciben exactamente el mismo estiramiento: comprobado que no se desfasan más de 3 ms y que los golpes caen en la misma fase del beat de principio a fin.
+    - **El plan de la canción:** `tower_plan.py ... warp_map.json` lo recalcula sobre los tiempos nuevos, y todo suena a velocidad 1. El mapa queda en `art/lighthouse/warp_map.json`.
+    - **Fundidos más largos:** las uniones entre trozos se funden en 60 ms, centrados en el beat (antes eran 8 ms).
+    - **El nivel espera a la canción:** ya no empieza con la banda provisional para cambiar después a la canción. Mientras carga pone *the band is tuning up...*.
+    - **Sin cortes al llegar arriba:** la última estrofa de la subida (o su pausa) termina y *"Up here..."* entra a continuación. Solo salta en el siguiente compás si llegas muy por delante de la canción.
+    - **La sombra:** la estrofa que suena termina y entra su música, la marcha fúnebre de las estrofas 4 y 5 de la galería sin voz (51 beats en bucle, demasiado largo para notar la repetición). Al vencerla, el final entra en el siguiente compás y la música de la pelea se funde con él.
+  - **La luz, sin adivinanzas:**
+    - Durante la pelea de las contraventanas ya no hay haz girando; los cristales abiertos brillan y laten con el beat.
+    - Contra la sombra la lámpara es un foco que apunta hacia donde miras: al andar alrededor de la galería lo apuntas. Cuando está sobre la sombra se ve más fuerte y la sombra humea, y entonces C en el beat la golpea.
+  - **Animación rubber hose** (estudiada fotograma a fotograma en *St. James Infirmary*, de *Snow-White* de los Fleischer, 1933):
+    - **Nunca quieto:** la cadera oscila a los lados en dos beats, las rodillas ceden en cada beat (el cuerpo baja justo después) y el torso se mece.
+    - **Paso deslizado:** el pie resbala por el suelo casi todo el paso y patea al final, un paso por beat. Las rodillas se abren al doblarse y los pies se quedan donde pisan mientras el cuerpo se balancea encima.
+    - **Brazos de fideo:** las manos dibujan arcos lentos y el brazo se curva hacia atrás respecto a hacia dónde va la mano (arrastre), con una pequeña ondulación.
+    - **Cabeza de gallina:** picotea hacia delante un pelín después de cada beat y se inclina al revés que el balanceo.
+    - **Peso:** la barriga se asienta un momento después de cada bajada y el bigote sigue los giros de la cabeza con retraso.
+  - **Para probar:** `?tower=lighthouse&at=top`, o en el escenario de pruebas *THE LIGHTHOUSE: the gallery fight*, empieza en la galería. El piloto automático (`tools/playtest/tower.cjs --top`) camina hasta las contraventanas, gira la manivela en el beat, salta farolazos y pisotones y se aparta de dianas, olas y lágrimas. **Medido:** jugando perfecto (sin modo invencible) gana en ≈ 2 min con 2–4 golpes.
 - **Escaleras más claras:** aviso la primera vez ("hold UP to climb, a rung a beat / tap UP on the beat to climb twice as fast"); mantener ↑ sube un peldaño por beat, ↑ en el beat sube dos, a destiempo resbala uno. La música de abajo se apaga menos (antes casi no se oía) y el audio se despierta con la primera tecla si se entra directo por enlace.
   - Canción: el encargo para Suno está en `art/lighthouse/SUNO.md` (lamento en menor, 6/8 a 100 BPM, la letra canta lo que pasa en el nivel).
   - Pendiente: la canción (y sincronizarla con el nivel).
 - **Los fondos se reutilizan en bucle:** el mismo tramo de pared se repite (con los accesorios cambiando) para alargar el nivel sin dibujar más.
-- **La pelea final, dentro de la cúpula del faro (la linterna):** una sala redonda de cristal, con la lente gigante girando en el centro y el farero a su lado, junto a la luz. Por los cristales se ven la tormenta y los barcos que pasan. La lente lanza haces de luz; devueltos en el beat, encienden la lámpara poco a poco (su barra de vida es la lámpara que se llena de luz). El farero, a su lado, se defiende con lo que tiene: su farol, el silbato de niebla, los barriles y su propia duda.
+- **La pelea final, fuera, en la galería de la linterna (decidido, rehecha):** el balcón de hierro que rodea la sala de cristal, en plena tormenta. La torre gira en falso 3D al andar y el farero aparece y desaparece por detrás de la sala. Ya no se devuelven rayos (eso es de Miss Pirouette): él ha tapiado la lámpara con contraventanas y hay que abrirlas a manivela en el beat. Detalle en *La galería* más abajo.
 - **La marea sube** por debajo al ritmo de la canción: quedarse esperando es ahogarse.
 - **La canción manda en la subida:** la siguiente estrofa entra cuando Tick alcanza el siguiente rellano; mientras no llega, se repite el estribillo sin voz y la marea sube un poco más en cada repetición.
 - **Valentía:** la luz del faro barre la pantalla; a oscuras hay que saltar a ritmo confiando en lo que se vio. Caminos valientes opcionales por fuera, con premio.
@@ -526,7 +645,7 @@ Cada jefe encarna **una cara del tiempo o de la soledad**, tiene una mecánica q
 - **Arte:** prompts del farero (hoja de piezas), del faro con cara, del interior por pisos de joven a viejo y de la sala de la lámpara en `art/lighthouse/PROMPTS.md`.
 - **Cámara (decidido):** sigue a Tick, con margen hacia arriba, y alterna tres modos según la canción: *seguir* (la subida), *rellano fijo* (cada rellano se encuadra entero como una habitación, ahí pasan los momentos fuertes de la estrofa y es un respiro) y *empujón* (en tramos concretos, sobre todo en la tormenta, sube sola unos segundos y hay que seguirla).
 - **Marea (decidido): sube a oleadas, nunca recta.** Respira con la música (sube en el tiempo fuerte y baja un poco después); sube despacio mientras canta y deprisa si se repite el estribillo (esperar se castiga); crecidas grandes anunciadas por la letra (*"Mind the TIDE"*, *"The tide is rising"*), avisadas con espuma y un rugido; retrocede un poco al llegar a un rellano o tras un camino valiente (premio); cada fase más agresiva (tranquila por dentro, a golpes en la tormenta, quieta abajo en la sala de la lámpara). Regla de justicia: nunca adelanta a lo que pide la canción; quien juega bien no es alcanzado.
-- **Daño al jefe (decidido):** en la sala de arriba la lente gira y lanza haces de luz; devueltos en el beat, **encienden la lámpara poco a poco**. Su barra de vida es una lámpara que se llena de luz; llena, llega el momento estrella.
+- **Daño al jefe (decidido, rehecho):** abrir las 12 contraventanas de la sala de la lámpara, dos por estrofa. Cada una abierta deja salir la luz (la lente la barre por esa ventana) y le duele; las 12 abiertas, llega el momento estrella. No hay barra: la lámpara cada vez más encendida es la barra.
 - **Objeto perdido para Elias (decidido):** la botella con la carta que el farero nunca envió.
 - **Todo al ritmo:** la marea, la luz que gira, las olas, las gaviotas y los relámpagos van al compás de la canción (la mecánica central del juego).
 - **Orden y paleta (decidido):** va justo después de Miss Pirouette, así que es el primer jefe en **sepia puro** (1930): el ladrillo del faro es un marrón oscuro frío, nada fuera de la gama sepia (la progresión del juego: blanco y negro → sepia → Technicolor de dos tonos → todo color).
@@ -640,6 +759,24 @@ Cuando se pide "crea el jefe X":
 ---
 
 ## 8. Arte y animación
+
+
+### 8.0 Estilo "cel" (prueba en Old Smokestack, opción A: el color de la época de cada jefe)
+
+Inspirado en el vídeo de desarrollo de Moylo: color plano, tinta limpia y uniforme, fondos que se apartan, animación a doses, efectos dibujados.
+
+- **Aplanado:** `tools/art/flatten.py --tones bw|sepia --outline 9 piezas.png --out carpeta` deja cada pieza en 4 tonos planos de la paleta de la época, limpia las motas, conserva las líneas de tinta del dibujo y dibuja un contorno de tinta uniforme alrededor. Las zonas negras grandes (sombrero, bigote) reciben una media luna de brillo del segundo tono, como en los acetatos pintados.
+    - Los originales del tren están en `art/smokestack/cel-src/`; las piezas planas, en `public/art/smokestack/`.
+    - Ojo: `npm run art -- smokestack` las vuelve a sacar de la hoja, así que después hay que volver a pasar `flatten.py`.
+- **Tick y los objetos también planos:** Tick (cuerpo, corona, guantes, zapatos) y los objetos de la persecución (carbón, piano, vagón, barreras, señales, palancas, cucos, relojes fantasma, depósito de agua, farolas, espantapájaros...) pasan por `flatten.py --outline 6`. Los originales están en `art/textures-cel-src/`. Tick sale así en todos los niveles.
+- **Copia limpia de cine:** `FilmPipeline` tiene `clean` (0–1). Con 1, el blanco y negro pasa a papel crema claro con tinta casi negra y menos contraste aplastado, y el grano, los arañazos, el parpadeo y la viñeta bajan un 70–75 %. La persecución lo pone a 1 (`this.film.clean = 1` tras `addFilm`); los demás niveles siguen con la película vieja hasta aplicarles el estilo.
+- **Fondos que se apartan:** entre los planos del decorado de la persecución hay tres velos del color del papel (0xf6f3ea), más densos cuanto más cerca del fondo: 0,62, 0,42 y 0,3 (`HAZE` en `src/world/Scenery.ts`). La primera pasada (0,4/0,24/0,2) no se notaba. Así el personaje, plano y entintado, siempre destaca. Son opacos por capas: nada se transparenta (el sol sigue detrás de las colinas). De noche y a oscuras se aclaran.
+- **A doses:** la marioneta del tren se redibuja entera 12 veces por segundo, posición incluida, y mantiene el dibujo entre medias; las poses de golpe se sostienen hasta que acaban.
+- **Estrella de impacto:** en cada golpe fuerte de la canción, detrás de su cara aparecen dos dibujos de una estrella blanca con borde grueso de tinta y trazos que salen disparados.
+- **Logo y tarjeta final:**
+    - el logo del título es más grueso, con sombra negra desplazada;
+    - al ganar la persecución, antes de los resultados, sale una tarjeta con TIME'S END enorme sobre un fondo empapelado con el tren y *COMING SOON TO STEAM*.
+- **Pendiente:** poses clave dibujadas a mano (anticipación, golpe, susto, risa) para intercalar sobre la marioneta. Hace falta generarlas a partir de una hoja del tren que coincida con sus piezas, y la hoja original no está en Magnific.
 
 ### 8.1 Estilo
 - **Rubber hose:** extremidades curvas sin codos, guantes blancos, ojos de porción de tarta y siluetas redondas.

@@ -1,0 +1,5 @@
+{"sheet": "art/lighthouse/sheets/45-boats.jpg", "out": "public/art/lighthouse", "sepia": false,
+ "pieces": {
+  "kBoat": [30, 200, 500, 380],
+  "herSail": [500, 30, 1000, 610]
+ }}

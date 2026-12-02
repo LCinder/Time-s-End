@@ -3,6 +3,7 @@
 // pick a film can; PROGRAMME is the level select; OPTIONS and CALIBRATE.
 
 import Phaser from 'phaser';
+import { touch } from '../ui/TouchControls';
 import { PlaceholderSong } from '../audio/Songs';
 import { sfx } from '../audio/Sfx';
 import { Conductor } from '../core/Conductor';
@@ -91,7 +92,8 @@ export class TitleScene extends Phaser.Scene {
     card.strokeRoundedRect(316, 76, 648, 198, 22);
     this.add.text(640, 104, 'A BIJOU CARTOON', { fontFamily: 'Limelight, Georgia, serif', fontSize: '26px', color: '#cfc8b8' }).setOrigin(0.5).setDepth(31);
     this.logo = this.add
-      .text(640, 185, "TIME'S END", { fontFamily: 'Rye, Georgia, serif', fontSize: '104px', color: '#f4efe4', stroke: '#141414', strokeThickness: 12 })
+      .text(640, 185, "TIME'S END", { fontFamily: 'Rye, Georgia, serif', fontSize: '108px', color: '#f4efe4', stroke: '#141414', strokeThickness: 18 })
+      .setShadow(7, 9, '#141414', 0, true, true)
       .setOrigin(0.5)
       .setDepth(31);
     this.add.text(640, 258, 'a rhythm chase in glorious black & white', { fontFamily: 'Limelight, Georgia, serif', fontSize: '22px', color: '#cfc8b8' }).setOrigin(0.5).setDepth(31);
@@ -130,7 +132,8 @@ export class TitleScene extends Phaser.Scene {
     // the test stage, in plain sight for whoever is building the game (game.json "testStage")
     if (Game.config.testStage !== false) {
       const btn = this.add
-        .text(28, 22, '▶ TEST STAGE  (T)', { fontFamily: 'Rye, Georgia, serif', fontSize: '22px', color: '#f4efe4', backgroundColor: '#141414', padding: { x: 12, y: 6 } })
+        // (on a phone, big enough for a thumb, and without the keyboard hint)
+        .text(28, 22, touch().enabled ? '▶ TEST STAGE' : '▶ TEST STAGE  (T)', { fontFamily: 'Rye, Georgia, serif', fontSize: touch().enabled ? '48px' : '22px', color: '#f4efe4', backgroundColor: '#141414', padding: touch().enabled ? { x: 26, y: 16 } : { x: 12, y: 6 } })
         .setDepth(40)
         .setInteractive({ useHandCursor: true });
       const open = (): void => {
